@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { coreI18n } from '../../../i18n.svelte.js';
 	import { Pagination as PaginationPrimitive } from 'bits-ui';
 
 	import { cn } from '../../../utils.js';
@@ -18,7 +19,7 @@
 	bind:ref
 	bind:page
 	role="navigation"
-	aria-label="pagination"
+	aria-label={coreI18n.t('pagination.label')}
 	data-slot="pagination"
 	{count}
 	{perPage}

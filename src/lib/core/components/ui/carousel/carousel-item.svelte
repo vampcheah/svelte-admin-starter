@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { coreI18n } from '../../../i18n.svelte.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { getEmblaContext } from './context.js';
 	import { cn, type WithElementRef } from '../../../utils.js';
@@ -17,7 +18,7 @@
 	bind:this={ref}
 	data-slot="carousel-item"
 	role="group"
-	aria-roledescription="slide"
+	aria-roledescription={coreI18n.t('carousel.slide')}
 	class={cn(
 		'min-w-0 shrink-0 grow-0 basis-full',
 		emblaCtx.orientation === 'horizontal' ? 'ps-4' : 'pt-4',

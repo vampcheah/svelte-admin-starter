@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { coreI18n } from '../../../i18n.svelte.js';
 	import type { WithoutChildren } from 'bits-ui';
 	import { getEmblaContext } from './context.js';
 	import { cn } from '../../../utils.js';
@@ -35,5 +36,5 @@
 	{...restProps}
 >
 	<ChevronRightIcon />
-	<span class="sr-only">Next slide</span>
+	<span class="sr-only">{coreI18n.t('carousel.next')}</span>
 </Button>

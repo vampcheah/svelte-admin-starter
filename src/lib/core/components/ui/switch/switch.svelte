@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { coreI18n } from '../../../i18n.svelte.js';
 	import { cn } from '../../../utils';
 
 	interface Props {
@@ -17,7 +18,7 @@
 		checked = false,
 		disabled = false,
 		onCheckedChange,
-		'aria-label': ariaLabel = 'Toggle switch',
+		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledby,
 		'aria-describedby': ariaDescribedby,
 		class: className
@@ -43,7 +44,7 @@
 	role="switch"
 	{id}
 	aria-checked={checked}
-	aria-label={ariaLabel}
+	aria-label={ariaLabel ?? coreI18n.t('switch.label')}
 	aria-labelledby={ariaLabelledby}
 	aria-describedby={ariaDescribedby}
 	{disabled}

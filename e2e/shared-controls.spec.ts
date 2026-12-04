@@ -128,3 +128,27 @@ test('sidebar controls are named in the current language', async ({ page }) => {
 	await trigger.click();
 	await expect(page.getByRole('dialog', { name: '侧边栏' })).toBeVisible();
 });
+
+test('portable core controls follow Simplified Chinese', async ({ page }) => {
+	await page.goto('/components');
+	await page.getByRole('button', { name: 'Change language' }).click();
+	await page.getByRole('menuitem', { name: '简体中文' }).click();
+	const pagination = page.getByRole('navigation', { name: '分页', exact: true });
+	await expect(pagination.getByRole('button', { name: '转到上一页', exact: true })).toHaveText(
+		'上一页'
+	);
+	await expect(pagination.getByRole('button', { name: '转到下一页', exact: true })).toHaveText(
+		'下一页'
+	);
+	await page.getByRole('button', { name: 'Open dialog' }).click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByRole('button', { name: '关闭', exact: true })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	// The mobile sidebar sheet keeps its close button hidden; its label follows the locale too.
+	await page.setViewportSize({ width: 390, height: 720 });
+	await page.locator('[data-sidebar="trigger"]').click();
+	await expect(
+		page.locator('[data-slot="sidebar"][data-mobile="true"] > button .sr-only')
+	).toHaveText('关闭');
+});

@@ -2,15 +2,21 @@
 // Shared by auth and user forms across the app.
 
 import { z } from 'zod';
+import { coreI18n } from '../i18n.svelte';
 
-/** A trimmed email address with optional application-provided messages. */
-export function createEmailSchema(
-	messages: { required: string; invalid: string } = {
-		required: 'Email is required',
-		invalid: 'Enter a valid email address'
-	}
-): z.ZodString {
-	return z.string().trim().min(1, messages.required).email(messages.invalid);
+/** A zod message that follows the current core locale when the schema is parsed. */
+function message(key: string): { error: () => string } {
+	return { error: () => coreI18n.t(key) };
+}
+
+/** A trimmed email address. Without `messages`, errors follow the core locale
+ * (`validation.emailRequired`, `validation.emailInvalid`). */
+export function createEmailSchema(messages?: { required: string; invalid: string }): z.ZodString {
+	return z
+		.string()
+		.trim()
+		.min(1, messages?.required ?? message('validation.emailRequired'))
+		.email(messages?.invalid ?? message('validation.emailInvalid'));
 }
 
 /** A trimmed, well-formed email address. */
@@ -19,12 +25,12 @@ export const emailSchema: z.ZodString = createEmailSchema();
 /** Credentials accepted by the login form. */
 export const loginSchema = z.object({
 	email: emailSchema,
-	password: z.string().min(1, 'Password is required')
+	password: z.string().min(1, message('validation.passwordRequired'))
 });
 
 /** Shape of a user record edited via the users form. */
 export const userSchema = z.object({
-	name: z.string().trim().min(1, 'Name is required'),
+	name: z.string().trim().min(1, message('validation.nameRequired')),
 	email: emailSchema,
 	role: z.enum(['admin', 'editor', 'viewer'])
 });

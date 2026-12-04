@@ -13,6 +13,7 @@
   type from the shared barrel.
 -->
 <script lang="ts" module>
+	import { coreI18n } from '../../i18n.svelte.js';
 	export interface Column<T> {
 		key: string;
 		header: string;
@@ -80,33 +81,11 @@
 	import EmptyState from './EmptyState.svelte';
 	import SearchInput from './SearchInput.svelte';
 
-	const fallbackText: Record<DataTableTextKey, string> = {
-		'common.searchPlaceholder': 'Search...',
-		'common.clearSearch': 'Clear search',
-		'common.actions': 'Actions',
-		'table.selectAll': 'Select all rows on this page',
-		'table.selectRow': 'Select row',
-		'table.sortBy': 'Sort by {col}',
-		'table.noMatches': 'No matches',
-		'table.noResults': 'No results',
-		'table.adjustSearch': 'Try adjusting your search terms.',
-		'table.noResultsDescription': 'There is nothing to show here yet.',
-		'table.selected': 'selected',
-		'table.showing': 'Showing',
-		'table.of': 'of',
-		'table.prevPage': 'Go to previous page',
-		'table.nextPage': 'Go to next page',
-		'table.goToPage': 'Go to page {n}'
-	};
-
 	function defaultText(
 		key: DataTableTextKey,
 		params: Record<string, string | number> = {}
 	): string {
-		return Object.entries(params).reduce(
-			(value, [name, replacement]) => value.replaceAll(`{${name}}`, String(replacement)),
-			fallbackText[key]
-		);
+		return coreI18n.t(key, params);
 	}
 
 	interface Props {

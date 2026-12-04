@@ -5,7 +5,7 @@ import { test, expect } from './fixtures';
 // leaves little room (an expanded sidebar on a narrow desktop window), and the
 // trail must never show an empty entry or a separator without a neighbour.
 async function trailLayout(page: Page) {
-	return page.getByRole('navigation', { name: 'breadcrumb' }).evaluate((nav) => {
+	return page.locator('nav[data-slot="breadcrumb"]').evaluate((nav) => {
 		const bounds = nav.getBoundingClientRect();
 		const header = nav.closest('header');
 		const entries = Array.from(nav.querySelectorAll('ol > li'))
@@ -60,7 +60,8 @@ for (const locale of ['en', 'zh-CN']) {
 			}, locale);
 			await page.setViewportSize({ width, height: 720 });
 			await page.goto('/users/usr_01');
-			const trail = page.getByRole('navigation', { name: 'breadcrumb' });
+			const trail = page.locator('nav[data-slot="breadcrumb"]');
+			await expect(trail).toHaveAccessibleName(locale === 'zh-CN' ? '面包屑导航' : 'breadcrumb');
 			await expect(trail.locator('[data-slot="breadcrumb-page"]').last()).toHaveText(
 				'Olivia Martin'
 			);
@@ -76,7 +77,7 @@ for (const width of [768, 844, 1024, 1280, 1440]) {
 	test(`a trail with a long page name stays readable in a ${width}px window`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 720 });
 		await page.goto('/users/usr_01');
-		const trail = page.getByRole('navigation', { name: 'breadcrumb' });
+		const trail = page.locator('nav[data-slot="breadcrumb"]');
 		const current = trail.locator('[data-slot="breadcrumb-page"]').last();
 		await expect(current).toHaveText('Olivia Martin');
 		const { controls } = await trailLayout(page);

@@ -4,6 +4,7 @@
   cross-faded for a polished transition. Accessible label reflects target.
 -->
 <script lang="ts">
+	import { coreI18n } from '../../i18n.svelte.js';
 	import Sun from '@lucide/svelte/icons/sun';
 	import Moon from '@lucide/svelte/icons/moon';
 	import { toggleMode, mode } from 'mode-watcher';
@@ -14,10 +15,13 @@
 		darkLabel?: string;
 	}
 
-	let { lightLabel = 'Switch to light theme', darkLabel = 'Switch to dark theme' }: Props =
-		$props();
+	let { lightLabel, darkLabel }: Props = $props();
 
-	const label = $derived(mode.current === 'dark' ? lightLabel : darkLabel);
+	const label = $derived(
+		mode.current === 'dark'
+			? (lightLabel ?? coreI18n.t('common.switchToLightTheme'))
+			: (darkLabel ?? coreI18n.t('common.switchToDarkTheme'))
+	);
 </script>
 
 <Button variant="ghost" size="icon" onclick={toggleMode} aria-label={label} title={label}>

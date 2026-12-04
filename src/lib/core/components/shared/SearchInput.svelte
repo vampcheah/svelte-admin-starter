@@ -3,6 +3,7 @@
   (x) button that appears only when there is a value. `value` is bindable.
 -->
 <script lang="ts">
+	import { coreI18n } from '../../i18n.svelte.js';
 	import Search from '@lucide/svelte/icons/search';
 	import X from '@lucide/svelte/icons/x';
 	import { Input } from '../ui/input';
@@ -17,10 +18,13 @@
 
 	let {
 		value = $bindable(''),
-		placeholder = 'Search...',
-		clearLabel = 'Clear search',
+		placeholder: placeholderProp,
+		clearLabel: clearLabelProp,
 		class: className
 	}: Props = $props();
+
+	const placeholder = $derived(placeholderProp ?? coreI18n.t('common.searchPlaceholder'));
+	const clearLabel = $derived(clearLabelProp ?? coreI18n.t('common.clearSearch'));
 
 	let input = $state<HTMLInputElement | null>(null);
 

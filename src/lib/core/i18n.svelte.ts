@@ -25,7 +25,13 @@ export const CORE_DEFAULT_MESSAGES = {
 		settings: 'Settings',
 		logout: 'Log out',
 		switchToLightTheme: 'Switch to light theme',
-		switchToDarkTheme: 'Switch to dark theme'
+		switchToDarkTheme: 'Switch to dark theme',
+		close: 'Close',
+		loading: 'Loading',
+		more: 'More',
+		searchPlaceholder: 'Search...',
+		clearSearch: 'Clear search',
+		actions: 'Actions'
 	},
 	command: {
 		title: 'Command Palette',
@@ -61,6 +67,55 @@ export const CORE_DEFAULT_MESSAGES = {
 		title: 'Sidebar',
 		description: 'Displays the mobile sidebar.',
 		toggle: 'Toggle Sidebar'
+	},
+	breadcrumb: {
+		label: 'breadcrumb'
+	},
+	pagination: {
+		label: 'pagination',
+		previous: 'Previous',
+		next: 'Next',
+		previousPage: 'Go to previous page',
+		nextPage: 'Go to next page',
+		morePages: 'More pages'
+	},
+	carousel: {
+		label: 'carousel',
+		slide: 'slide',
+		previous: 'Previous slide',
+		next: 'Next slide'
+	},
+	commandDialog: {
+		title: 'Command Palette',
+		description: 'Search for a command to run'
+	},
+	switch: {
+		label: 'Toggle switch'
+	},
+	passwordInput: {
+		show: 'Show password',
+		hide: 'Hide password'
+	},
+	table: {
+		selectAll: 'Select all rows on this page',
+		selectRow: 'Select row',
+		sortBy: 'Sort by {col}',
+		noMatches: 'No matches',
+		noResults: 'No results',
+		adjustSearch: 'Try adjusting your search terms.',
+		noResultsDescription: 'There is nothing to show here yet.',
+		selected: 'selected',
+		showing: 'Showing',
+		of: 'of',
+		prevPage: 'Go to previous page',
+		nextPage: 'Go to next page',
+		goToPage: 'Go to page {n}'
+	},
+	validation: {
+		nameRequired: 'Name is required',
+		emailRequired: 'Email is required',
+		emailInvalid: 'Enter a valid email address',
+		passwordRequired: 'Password is required'
 	}
 } as const;
 

@@ -4,6 +4,7 @@
   controlled via the merged `class` (e.g. `size-6 text-primary`).
 -->
 <script lang="ts">
+	import { coreI18n } from '../../i18n.svelte.js';
 	// `loader-circle` is the canonical Lucide icon that the deprecated `loader-2`
 	// alias points to (the alias ships no `.svelte.d.ts`, so we import the real
 	// icon for clean type resolution).
@@ -21,4 +22,4 @@
 	class={cn('size-4 animate-spin text-muted-foreground', className)}
 	aria-hidden="true"
 />
-<span class="sr-only">Loading</span>
+<span class="sr-only">{coreI18n.t('common.loading')}</span>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { coreI18n } from '../../../i18n.svelte.js';
 	import { Pagination as PaginationPrimitive } from 'bits-ui';
 	import { cn } from '../../../utils.js';
 	import { buttonVariants } from '../button/index.js';
@@ -13,10 +14,12 @@
 
 <PaginationPrimitive.PrevButton
 	bind:ref
-	aria-label="Go to previous page"
+	aria-label={coreI18n.t('pagination.previousPage')}
 	class={cn(buttonVariants({ variant: 'ghost', size: 'default' }), 'pl-1.5!', className)}
 	{...restProps}
 >
 	<ChevronLeftIcon data-icon="inline-start" />
-	<span class="cn-pagination-previous-text hidden sm:block">Previous</span>
+	<span class="cn-pagination-previous-text hidden sm:block"
+		>{coreI18n.t('pagination.previous')}</span
+	>
 </PaginationPrimitive.PrevButton>

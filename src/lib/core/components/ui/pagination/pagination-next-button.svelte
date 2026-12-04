@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { coreI18n } from '../../../i18n.svelte.js';
 	import { Pagination as PaginationPrimitive } from 'bits-ui';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { cn } from '../../../utils.js';
@@ -13,13 +14,13 @@
 </script>
 
 {#snippet Fallback()}
-	<span>Next</span>
+	<span>{coreI18n.t('pagination.next')}</span>
 	<ChevronRightIcon class={cn('size-4', className)} />
 {/snippet}
 
 <PaginationPrimitive.NextButton
 	bind:ref
-	aria-label="Go to next page"
+	aria-label={coreI18n.t('pagination.nextPage')}
 	class={cn(buttonVariants({ variant: 'ghost' }), 'pr-1.5!', className)}
 	{...restProps}
 >

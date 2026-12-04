@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { coreI18n } from '../../../i18n.svelte.js';
 	import {
 		type CarouselAPI,
 		type CarouselProps,
@@ -87,7 +88,7 @@
 	data-slot="carousel"
 	class={cn('relative', className)}
 	role="region"
-	aria-roledescription="carousel"
+	aria-roledescription={coreI18n.t('carousel.label')}
 	{...restProps}
 >
 	{@render children?.()}

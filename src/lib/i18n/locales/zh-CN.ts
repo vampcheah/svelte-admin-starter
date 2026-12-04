@@ -72,7 +72,9 @@ export default {
 		searchIcons: '搜索图标…',
 		searchMessages: '搜索消息…',
 		switchToLightTheme: '切换至浅色主题',
-		switchToDarkTheme: '切换至深色主题'
+		switchToDarkTheme: '切换至深色主题',
+		close: '关闭',
+		more: '更多'
 	},
 	tabs: {
 		open: '打开',
@@ -103,6 +105,34 @@ export default {
 		title: '侧边栏',
 		description: '显示移动端侧边栏。',
 		toggle: '切换侧边栏'
+	},
+	breadcrumb: {
+		label: '面包屑导航'
+	},
+	pagination: {
+		label: '分页',
+		previous: '上一页',
+		next: '下一页',
+		previousPage: '转到上一页',
+		nextPage: '转到下一页',
+		morePages: '更多页'
+	},
+	carousel: {
+		label: '轮播',
+		slide: '幻灯片',
+		previous: '上一张',
+		next: '下一张'
+	},
+	commandDialog: {
+		title: '命令面板',
+		description: '搜索要执行的命令'
+	},
+	switch: {
+		label: '切换开关'
+	},
+	passwordInput: {
+		show: '显示密码',
+		hide: '隐藏密码'
 	},
 	sales: {
 		item: '项目 / 说明',
@@ -336,6 +366,7 @@ export default {
 		nameRequired: '请输入姓名',
 		emailRequired: '请输入电子邮箱',
 		emailInvalid: '请输入有效的电子邮箱地址',
+		passwordRequired: '请输入密码',
 		roleInvalid: '请选择有效的角色',
 		statusInvalid: '请选择有效的状态'
 	},
