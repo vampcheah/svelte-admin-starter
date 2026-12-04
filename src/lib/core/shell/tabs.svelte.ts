@@ -91,18 +91,22 @@ export class Tabs {
 		const current = this.activeTab;
 		const existing = current?.url === url ? current : this.items.find((tab) => tab.url === url);
 		if (!existing) return false;
-		this.#update(existing, data, undefined, route);
+		this.#update(existing, data, route);
 		this.active = existing.id;
 		return true;
 	}
 
-	#update(tab: Tab, data?: unknown, baseTitle?: string, route?: TabRoute | null): void {
+	// Only a landed route replaces the snapshot. Its data may differ from the tab
+	// data (wrapped by an adapter, or proxied), so the tab data never overwrites it.
+	#update(tab: Tab, data?: unknown, route?: TabRoute | null): void {
 		if (route === null) data = tab.data;
-		const descriptor = this.#describe(tab.href, data, baseTitle);
+		this.#retitle(tab, data);
 		tab.data = data;
 		if (route) tab.route = route;
-		else if (route !== null && tab.route && tab.route.data !== data)
-			tab.route = { ...tab.route, data };
+	}
+
+	#retitle(tab: Tab, data: unknown, baseTitle?: string): void {
+		const descriptor = this.#describe(tab.href, data, baseTitle);
 		tab.baseTitle = descriptor.baseTitle ?? descriptor.title;
 		tab.title = descriptor.title;
 		tab.icon = descriptor.icon ?? FileIcon;
@@ -172,12 +176,12 @@ export class Tabs {
 
 	rename(pathname: string, title: string): void {
 		for (const tab of this.items) {
-			if (tab.href === pathname) this.#update(tab, tab.data, title);
+			if (tab.href === pathname) this.#retitle(tab, tab.data, title);
 		}
 	}
 
 	refreshTitles(): void {
-		for (const tab of this.items) this.#update(tab, tab.data);
+		for (const tab of this.items) this.#retitle(tab, tab.data);
 	}
 
 	refresh(id: string): boolean {

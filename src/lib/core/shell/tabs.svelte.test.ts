@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TabRouteCache, type TabRoute } from './tab-route';
 import { openLandedRoute, Tabs } from './tabs.svelte';
 
 function createTabs(confirmOverflow: () => Promise<boolean>, softLimit = 1) {
@@ -151,5 +152,106 @@ describe('portable tabs', () => {
 		decision.resolve(true);
 		expect(restored).toBe('');
 		expect(tabs.items.map((tab) => tab.href)).toEqual(['/home']);
+	});
+});
+
+describe('tab route snapshots', () => {
+	const url = '/users/1?view=detail';
+	const snapshot = (data: unknown): TabRoute => ({
+		pathname: '/users/1',
+		url: new URL(`https://example.com${url}`),
+		params: { id: '1' },
+		data,
+		form: null
+	});
+
+	// An adapter may wrap the page data in its route snapshot, so the tab data and
+	// the route data are distinct objects.
+	async function landed(pageData: unknown = { name: 'Original' }) {
+		const tabs = createTabs(async () => true, 20);
+		await tabs.open('/users/1', pageData, url, snapshot({ wrapped: pageData }));
+		const tab = tabs.activeTab;
+		if (!tab?.route) throw new Error('landed tab has no route');
+		return { tabs, tab, data: tab.data, route: tab.route, routeData: tab.route.data };
+	}
+
+	it('keeps the route snapshot when titles refresh', async () => {
+		const { tabs, tab, data, route, routeData } = await landed();
+		tabs.refreshTitles();
+		expect(tab.data).toBe(data);
+		expect(tab.route).toBe(route);
+		expect(tab.route?.data).toBe(routeData);
+	});
+
+	it('keeps the route snapshot when a tab is renamed', async () => {
+		const { tabs, tab, data, route, routeData } = await landed();
+		tabs.rename('/users/1', 'Renamed');
+		expect(tab.data).toBe(data);
+		expect(tab.title).toBe('Renamed');
+		expect(tab.baseTitle).toBe('Renamed');
+		expect(tab.route).toBe(route);
+		expect(tab.route?.data).toBe(routeData);
+	});
+
+	it('keeps the route snapshot when an open without a route focuses the tab', async () => {
+		const { tabs, tab, route, routeData } = await landed();
+		expect(await tabs.open('/users/1', undefined, url)).toBe(true);
+		expect(await tabs.open('/users/1', { other: true }, url)).toBe(true);
+		expect(tabs.items).toHaveLength(1);
+		expect(tab.data).toEqual({ other: true });
+		expect(tab.route).toBe(route);
+		expect(tab.route?.data).toBe(routeData);
+	});
+
+	it('describes a retitled tab with its own data', async () => {
+		const described: unknown[] = [];
+		const tabs = new Tabs({
+			homePathname: '/home',
+			confirmOverflow: async () => true,
+			describe(pathname, data, baseTitle) {
+				described.push(data);
+				const title = baseTitle ?? pathname;
+				return { title, baseTitle: title };
+			}
+		});
+		await tabs.open('/users/1', { name: 'First' }, url, snapshot({ wrapped: { name: 'First' } }));
+		await tabs.open('/users/2', { name: 'Second' });
+		const own = tabs.items.map((tab) => tab.data);
+		described.length = 0;
+		tabs.refreshTitles();
+		expect(described).toEqual(own);
+		expect(described).not.toContain(undefined);
+		described.length = 0;
+		tabs.rename('/users/1', 'Renamed');
+		expect(described).toEqual([own[0]]);
+	});
+
+	it('replaces the route snapshot when an open carries a new route', async () => {
+		const { tabs, tab, route } = await landed();
+		await tabs.open('/users/1', { name: 'Updated' }, url, snapshot({ name: 'Updated' }));
+		expect(tab.route).not.toBe(route);
+		expect(tab.route?.data).toEqual({ name: 'Updated' });
+		expect(tab.data).toEqual({ name: 'Updated' });
+	});
+
+	it('keeps the last successful route and data when a load fails', async () => {
+		const { tabs, tab, route, routeData } = await landed();
+		await tabs.open('/users/1', { partial: true }, url, null);
+		expect(tab.route).toBe(route);
+		expect(tab.route?.data).toBe(routeData);
+		expect(tab.data).toEqual({ name: 'Original' });
+	});
+
+	it('keeps data received after landing in the outlet cache when titles refresh', async () => {
+		const { tabs, route } = await landed({ version: 1 });
+		const cache = new TabRouteCache();
+		cache.sync(tabs.items, tabs.active, url, route);
+		// The outlet publishes a newer snapshot of the same URL after its data reloads.
+		const reloaded = snapshot({ wrapped: { version: 2 } });
+		cache.sync(tabs.items, tabs.active, url, reloaded);
+		expect(cache.get(tabs.active)?.data).toEqual({ wrapped: { version: 2 } });
+		tabs.refreshTitles();
+		cache.sync(tabs.items, tabs.active, url, reloaded);
+		expect(cache.get(tabs.active)?.data).toEqual({ wrapped: { version: 2 } });
 	});
 });
