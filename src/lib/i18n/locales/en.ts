@@ -90,7 +90,20 @@ export default {
 		scrollEnd: 'Scroll to last tab',
 		tableTitle: 'Table: {title}',
 		pageTitle: 'Page: {title}',
-		settingTitle: 'Setting: {title}'
+		settingTitle: 'Setting: {title}',
+		unsavedTitle: 'Discard unsaved changes?',
+		unsavedDescription:
+			'{title} has changes that have not been saved. Closing the tab discards them.',
+		unsavedRefreshDescription:
+			'{title} has changes that have not been saved. Refreshing the tab discards them.',
+		discardChanges: 'Discard and close',
+		discardAndRefresh: 'Discard and refresh',
+		keepEditing: 'Keep editing'
+	},
+	sidebar: {
+		title: 'Sidebar',
+		description: 'Displays the mobile sidebar.',
+		toggle: 'Toggle Sidebar'
 	},
 	sales: {
 		item: 'Item / Description',

@@ -293,6 +293,8 @@ onMount(() => {
 
 Keep-alive 以 tab ID 保存组件实例和 `{ pathname, url, params, data, form }` 快照；进入错误页时隐藏缓存页并渲染 Kit 的错误 children，已加载页面继续挂载。动态页优先读取 LayoutChain 传入的可选 `params` prop（原生 Kit 渲染时可回退 `page.params`），或从 `#lib/core/shell/tab-route` 的 `TAB_ROUTE` context 读取该 tab 的路由状态。不要在缓存子树中直接依赖全局 `page.params` / `page.url` 来标识自己的记录。
 
+有未保存改动的页面可以拦截从标签栏关闭。缓存页在组件初始化时调用 `#lib/shell/tabs.svelte.ts` 的 `useTabCloseGuard(guard)`：守卫只作用于渲染该组件的那个 tab，组件销毁时自动注销；守卫收到该 tab 与动作（`'close'` 或 `'refresh'`），返回 `boolean | Promise<boolean>`，返回 `false` 或抛错则保留该 tab。示例见 `src/routes/(app)/templates/form/+page.svelte`（有未保存改动时用 `confirm()` 询问）。portable 层的底层 API 是 `tabs.registerCloseGuard(target, guard)`：`target` 为 tab id（仅该 tab）或 pathname（该路由的所有 tab），返回注销函数；同一守卫在一次关闭中最多询问一次，因此按 pathname 登记的守卫只会拿第一个匹配的 tab 询问，需要自行考虑该路由的所有 tab。`tabs` 是模块单例，不经 `useTabCloseGuard` 直接注册时要放在 `onMount` 或 `$effect` 里（不要在服务端渲染期间注册），并在销毁时调用注销函数。关闭、关闭其他、关闭左侧、关闭右侧、关闭全部会按 tab 顺序询问所有将被关闭的 tab，任一拒绝则这一次一个都不关、活动 tab 不变（全部或都不关）；右键菜单的刷新会重新挂载页面，同样只询问被刷新的那个 tab，拒绝则不刷新。自定义外壳可用 core 的 `useTabCloseGuard(tabs, guard)` 与 `tabsClosedBy(tabs, action, id)`。守卫只覆盖标签栏的关闭与刷新：`retain`、`discardRoute`、`reset`、直接调用 `tabs.close*()` 以及关闭浏览器都不会询问。
+
 应用边界用 `#lib/shell/paths` 的 `toAppPathname` / `toAppUrl` 去除浏览器 URL 的 base；存储的 tab 路径保持应用相对，实际导航由 `resolve` / `resolveAppUrl` 加回 base。导航与 keep-alive 注册器一致忽略 route group 目录名。
 
 ### 错误边界（两层）

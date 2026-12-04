@@ -15,13 +15,17 @@
 		data: unknown;
 		active: boolean;
 		route?: TabRoute;
+		tabId?: string;
 	}
 
-	let { components, data, active, route }: Props = $props();
+	let { components, data, active, route, tabId }: Props = $props();
 
 	setContext<TabActivity>(TAB_ACTIVITY, {
 		get active() {
 			return active;
+		},
+		get id() {
+			return tabId;
 		}
 	});
 	const initialRoute = untrack(() => route);

@@ -56,6 +56,11 @@ export const CORE_DEFAULT_MESSAGES = {
 	nav: {
 		home: 'Home',
 		untitled: 'Untitled'
+	},
+	sidebar: {
+		title: 'Sidebar',
+		description: 'Displays the mobile sidebar.',
+		toggle: 'Toggle Sidebar'
 	}
 } as const;
 

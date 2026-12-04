@@ -106,7 +106,7 @@
 							<Spinner class="text-primary size-6" />
 						</div>
 					{:then components}
-						<LayoutChain {components} {active} {route} data={route.data} />
+						<LayoutChain {components} {active} {route} data={route.data} tabId={tab.id} />
 					{:catch}
 						<div class="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
 							<p class="text-muted-foreground text-sm">

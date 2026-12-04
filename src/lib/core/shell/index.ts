@@ -10,11 +10,14 @@ export { logoutDialog } from './logout-dialog.svelte';
 export { createRouteRegistry, assertSupportedLayouts, toRouteId } from './route-registry';
 export { TAB_ACTIVITY, type TabActivity } from './tab-activity';
 export { TAB_ROUTE, type TabRoute } from './tab-route';
+export { tabsClosedBy, useTabCloseGuard, type TabCloseAction } from './tab-close.svelte';
 export {
 	Tabs,
 	TAB_SOFT_LIMIT,
 	openLandedRoute,
 	type Tab,
+	type TabCloseGuard,
+	type TabGuardAction,
 	type TabDescriptor,
 	type TabsState,
 	type TabsOptions

@@ -91,7 +91,18 @@ export default {
 		scrollEnd: '移至最后一个标签页',
 		tableTitle: '表格：{title}',
 		pageTitle: '页面：{title}',
-		settingTitle: '设置：{title}'
+		settingTitle: '设置：{title}',
+		unsavedTitle: '放弃未保存的更改？',
+		unsavedDescription: '“{title}”有尚未保存的更改，关闭标签将丢弃这些更改。',
+		unsavedRefreshDescription: '“{title}”有尚未保存的更改，刷新标签将丢弃这些更改。',
+		discardChanges: '放弃并关闭',
+		discardAndRefresh: '放弃并刷新',
+		keepEditing: '继续编辑'
+	},
+	sidebar: {
+		title: '侧边栏',
+		description: '显示移动端侧边栏。',
+		toggle: '切换侧边栏'
 	},
 	sales: {
 		item: '项目 / 说明',

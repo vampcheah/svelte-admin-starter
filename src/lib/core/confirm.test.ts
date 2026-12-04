@@ -53,4 +53,24 @@ describe('Confirmer', () => {
 		expect(secondResult).toBe(true);
 		expect(confirmer.open).toBe(false);
 	});
+
+	it('settles a confirmed ask as true once the dialog closes', async () => {
+		const confirmer = new Confirmer();
+		const promise = confirmer.ask({ title: 'Discard' });
+		confirmer.confirmed();
+		expect(confirmer.open).toBe(true);
+		confirmer.dismissed();
+		expect(await promise).toBe(true);
+	});
+
+	it('keeps a confirmed answer when a new ask arrives before the dialog closes', async () => {
+		const confirmer = new Confirmer();
+		const first = confirmer.ask({ title: 'First ask' });
+		confirmer.confirmed();
+		const second = confirmer.ask({ title: 'Second ask' });
+		expect(await first).toBe(true);
+		expect(confirmer.open).toBe(true);
+		confirmer.dismissed();
+		expect(await second).toBe(false);
+	});
 });

@@ -17,9 +17,10 @@ export class Confirmer {
 	open = $state(false);
 	opts = $state<ConfirmOpts>({ title: '' });
 	#resolve: ((v: boolean) => void) | null = null;
+	#confirmed = false;
 
 	ask(opts: ConfirmOpts): Promise<boolean> {
-		this.#settle(false); // settle any pending ask
+		this.#settle(this.#confirmed); // settle any pending ask with its answer so far
 		this.opts = opts;
 		this.open = true;
 		return new Promise<boolean>((res) => {
@@ -32,12 +33,20 @@ export class Confirmer {
 		this.#settle(true);
 	}
 
-	/** Called by the host when the dialog closes (cancel/Esc/outside click). */
+	/** Called by the host when the user confirms; the ask settles as true once the
+	 * dialog has closed (or a new ask replaces it). */
+	confirmed(): void {
+		if (this.#resolve) this.#confirmed = true;
+	}
+
+	/** Called by the host when the dialog closes: settles as true after
+	 * `confirmed()`, otherwise (cancel/Esc/outside click) as false. */
 	dismissed(): void {
-		this.#settle(false);
+		this.#settle(this.#confirmed);
 	}
 
 	#settle(v: boolean): void {
+		this.#confirmed = false;
 		this.open = false;
 		if (this.#resolve) {
 			this.#resolve(v);

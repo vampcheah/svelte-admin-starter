@@ -113,3 +113,18 @@ test('server table displays initial sorting and reverses that sort on the first 
 	await category.getByRole('button').click();
 	await expect(category).toHaveAttribute('aria-sort', 'descending');
 });
+
+test('sidebar controls are named in the current language', async ({ page }) => {
+	await page.goto('/dashboard');
+	const trigger = page.locator('[data-sidebar="trigger"]');
+	const rail = page.locator('[data-sidebar="rail"]');
+	await expect(trigger).toHaveAccessibleName('Toggle Sidebar');
+	await expect(rail).toHaveAccessibleName('Toggle Sidebar');
+	await page.getByRole('button', { name: 'Change language' }).click();
+	await page.getByRole('menuitem', { name: '简体中文' }).click();
+	await expect(trigger).toHaveAccessibleName('切换侧边栏');
+	await expect(rail).toHaveAccessibleName('切换侧边栏');
+	await page.setViewportSize({ width: 390, height: 720 });
+	await trigger.click();
+	await expect(page.getByRole('dialog', { name: '侧边栏' })).toBeVisible();
+});

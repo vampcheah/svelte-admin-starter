@@ -130,6 +130,37 @@ mock data stay outside the export.
 Run `npm run check:export` before release. Downstream repositories should copy the manifest
 selection from an immutable `vX.Y.Z` tag without overlays or import rewrites.
 
+### Ask before closing a tab
+
+Pages with unsaved edits can keep the tab bar from closing them. Inside a kept-alive page, call
+the adapter helper during component initialisation; the guard follows that tab and is removed
+with the component:
+
+```svelte
+<script lang="ts">
+	import { confirm } from '#lib/confirm.svelte.ts';
+	import { useTabCloseGuard } from '#lib/shell/tabs.svelte.ts';
+
+	let dirty = $state(false);
+	useTabCloseGuard((tab) => !dirty || confirm({ title: `Discard changes in ${tab.title}?` }));
+</script>
+```
+
+The portable API is `tabs.registerCloseGuard(target, guard)`, where `target` is a tab id (that
+tab only) or a pathname (every tab of that route); it returns a function that removes the guard.
+The `tabs` instance is a module singleton, so outside `useTabCloseGuard` register in `onMount`
+or `$effect` (never during server rendering) and call the remover on destroy. A guard is asked
+at most once per action, so a pathname guard is asked with the first matching tab only and
+should account for every tab of its route itself.
+A guard receives the tab and the action (`'close'` or `'refresh'`) and returns
+`boolean | Promise<boolean>`; `false` or a thrown error keeps the tab as it is. Close, Close
+others, Close left, Close right and Close all ask the guards of every tab they would close, in
+tab order, and close nothing if one refuses. Refresh asks the guards of the tab it refreshes and
+does not refresh if one refuses. The
+core helper `useTabCloseGuard(tabs, guard)` and `tabsClosedBy(tabs, action, id)` serve custom
+shells. Guards cover the tab bar only: `retain`, `discardRoute`, `reset`, direct
+`tabs.close*()` calls and closing the browser are not asked.
+
 ## 📖 Documentation (中文指引)
 
 Detailed guides live in [`docs/`](./docs):

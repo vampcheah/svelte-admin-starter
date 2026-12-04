@@ -6,15 +6,47 @@
 	import { Input } from '#lib/core/components/ui/input/index.ts';
 	import { Label } from '#lib/core/components/ui/label/index.ts';
 	import { Textarea } from '#lib/core/components/ui/textarea/index.ts';
+	import { confirm } from '#lib/confirm.svelte.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { useTabCloseGuard } from '#lib/shell/tabs.svelte.ts';
 
 	let name = $state('');
 	let description = $state('');
+	let saved = $state({ name: '', description: '' });
 	const instanceId = $props.id();
+	const dirty = $derived(name !== saved.name || description !== saved.description);
+
+	// Closing or refreshing this tab from the tab bar asks first while the form has unsaved edits.
+	useTabCloseGuard((tab, action) => {
+		if (!dirty) return true;
+		const title = name.trim() ? `${tab.title} · ${name.trim()}` : tab.title;
+		return confirm({
+			title: t('tabs.unsavedTitle'),
+			description: t(
+				action === 'refresh' ? 'tabs.unsavedRefreshDescription' : 'tabs.unsavedDescription',
+				{ title }
+			),
+			highlights: [title],
+			confirmText: t(action === 'refresh' ? 'tabs.discardAndRefresh' : 'tabs.discardChanges'),
+			cancelText: t('tabs.keepEditing'),
+			variant: 'destructive'
+		});
+	});
+
+	function save(event: SubmitEvent) {
+		event.preventDefault();
+		saved = { name, description };
+	}
+
+	function reset() {
+		name = saved.name;
+		description = saved.description;
+	}
 </script>
 
 <PageContainer>
 	<PageHeader title="Form Template" description="A focused create or edit page." />
-	<form class="grid max-w-3xl gap-6" onsubmit={(event) => event.preventDefault()}>
+	<form class="grid max-w-3xl gap-6" onsubmit={save}>
 		<Card.Root>
 			<Card.Header
 				><Card.Title>Basic information</Card.Title><Card.Description
@@ -38,7 +70,8 @@
 				</div>
 			</Card.Content>
 			<Card.Footer class="justify-end gap-2"
-				><Button variant="outline">Cancel</Button><Button type="submit">Save</Button></Card.Footer
+				><Button variant="outline" onclick={reset}>Cancel</Button><Button type="submit">Save</Button
+				></Card.Footer
 			>
 		</Card.Root>
 	</form>

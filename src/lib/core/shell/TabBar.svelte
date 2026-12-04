@@ -2,6 +2,7 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import type { Tab, TabsState } from './tabs.svelte';
+	import { createGuardedTabActions, type TabCloseAction } from './tab-close.svelte';
 	import X from '@lucide/svelte/icons/x';
 	import PanelTopOpen from '@lucide/svelte/icons/panel-top-open';
 	import Copy from '@lucide/svelte/icons/copy';
@@ -108,11 +109,15 @@
 		tabStrip.scrollLeft += event.deltaY;
 	}
 
+	const guarded = createGuardedTabActions(() => tabs);
+
 	function navigate(url: string): void {
 		void onNavigate(url);
 	}
 
 	async function refresh(tab: Tab): Promise<void> {
+		// Refreshing remounts the page, so it asks the tab's guards like closing.
+		if (!(await guarded.refresh(tab.id))) return;
 		tabs.active = tab.id;
 		if (tab.url !== currentUrl) {
 			await onNavigate(tab.url);
@@ -127,24 +132,27 @@
 		if (tab.url !== currentUrl) navigate(tab.url);
 	}
 
+	// Every close action first asks the guards of the tabs it would close; one
+	// refusal keeps them all.
+	async function closeTabs(action: TabCloseAction, tab: Tab): Promise<void> {
+		const result = await guarded.close(action, tab.id);
+		if (result?.next && result.next !== currentUrl) navigate(result.next);
+	}
+
 	function close(tab: Tab): void {
-		const next = tabs.close(tab.id);
-		if (next && next !== currentUrl) navigate(next);
+		void closeTabs('close', tab);
 	}
 
 	function closeOthers(tab: Tab): void {
-		const next = tabs.closeOthers(tab.id);
-		if (next && next !== currentUrl) navigate(next);
+		void closeTabs('closeOthers', tab);
 	}
 
 	function closeLeft(tab: Tab): void {
-		const next = tabs.closeLeft(tab.id);
-		if (next && next !== currentUrl) navigate(next);
+		void closeTabs('closeLeft', tab);
 	}
 
 	function closeRight(tab: Tab): void {
-		const next = tabs.closeRight(tab.id);
-		if (next && next !== currentUrl) navigate(next);
+		void closeTabs('closeRight', tab);
 	}
 
 	async function clone(tab: Tab): Promise<void> {
@@ -152,9 +160,8 @@
 		if (cloned && cloned.url !== currentUrl) navigate(cloned.url);
 	}
 
-	function closeAll(): void {
-		const next = tabs.closeAll();
-		if (next !== currentUrl) navigate(next);
+	function closeAll(tab: Tab): void {
+		void closeTabs('closeAll', tab);
 	}
 
 	function resetDrag(): void {
@@ -333,7 +340,7 @@
 						</ContextMenu.Item>
 						<ContextMenu.Item
 							disabled={tabs.items.length === 1 && tabs.items[0]?.href === tabs.homePathname}
-							onSelect={closeAll}
+							onSelect={() => closeAll(tab)}
 						>
 							<CircleX class="size-4" />
 							{t('tabs.closeAll')}

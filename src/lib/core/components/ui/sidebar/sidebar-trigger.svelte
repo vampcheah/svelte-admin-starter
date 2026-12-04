@@ -4,6 +4,7 @@
 	import { cn } from '../../../utils.js';
 	import type { ComponentProps } from 'svelte';
 	import { useSidebar } from './context.svelte.js';
+	import { coreI18n } from '../../../i18n.svelte.js';
 
 	let {
 		ref = $bindable(null),
@@ -32,5 +33,5 @@
 	{...restProps}
 >
 	<PanelLeftIcon />
-	<span class="sr-only">Toggle Sidebar</span>
+	<span class="sr-only">{coreI18n.t('sidebar.toggle')}</span>
 </Button>

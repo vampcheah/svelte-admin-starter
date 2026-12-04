@@ -37,6 +37,14 @@ export interface TabsOptions {
 
 export const TAB_SOFT_LIMIT = 20;
 
+/** What the tab bar is about to do to a guarded tab: close it, or refresh it
+ * (which remounts the page and discards its state as well). */
+export type TabGuardAction = 'close' | 'refresh';
+
+/** Decides whether the tab bar may close or refresh a tab. Resolving false, or
+ * throwing, keeps the tab as it is. */
+export type TabCloseGuard = (tab: Tab, action: TabGuardAction) => boolean | Promise<boolean>;
+
 export class Tabs {
 	items = $state<Tab[]>([]);
 	active = $state('');
@@ -46,6 +54,8 @@ export class Tabs {
 	#generation = 0;
 	#pending = Promise.resolve();
 	#resetController = new AbortController();
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- Guards are looked up, never rendered.
+	#closeGuards = new Map<string, Set<TabCloseGuard>>();
 	#describe: TabsOptions['describe'];
 	#confirmOverflow: TabsOptions['confirmOverflow'];
 
@@ -191,6 +201,53 @@ export class Tabs {
 		}
 	}
 
+	/** Ask `guard` before the tab bar closes a tab. `target` is a tab id (that tab
+	 * only) or a pathname (every tab of that route). Returns a function that
+	 * removes the guard. */
+	registerCloseGuard(target: string, guard: TabCloseGuard): () => void {
+		let guards = this.#closeGuards.get(target);
+		if (!guards) {
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- Guards are looked up, never rendered.
+			guards = new Set();
+			this.#closeGuards.set(target, guards);
+		}
+		const registered = guards;
+		registered.add(guard);
+		return () => {
+			registered.delete(guard);
+			if (registered.size === 0 && this.#closeGuards.get(target) === registered) {
+				this.#closeGuards.delete(target);
+			}
+		};
+	}
+
+	/** Ask the guards of these tabs, in order, whether they may close (or, with
+	 * `action` 'refresh', be refreshed). Stops at the first refusal; a guard
+	 * registered for several of the tabs is asked once. */
+	async confirmClose(ids: readonly string[], action: TabGuardAction = 'close'): Promise<boolean> {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- Local to one confirmation.
+		const asked = new Set<TabCloseGuard>();
+		for (const id of ids) {
+			const tab = this.items.find((item) => item.id === id);
+			if (!tab) continue;
+			const guards = [
+				...(this.#closeGuards.get(tab.id) ?? []),
+				...(this.#closeGuards.get(tab.href) ?? [])
+			];
+			for (const guard of guards) {
+				if (asked.has(guard)) continue;
+				asked.add(guard);
+				try {
+					if (!(await guard(tab, action))) return false;
+				} catch (error) {
+					console.error('Tab close guard failed; keeping the tab.', error);
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
 	refreshTitles(): void {
 		for (const tab of this.items) this.#retitle(tab, tab.data);
 	}
@@ -296,9 +353,13 @@ export class Tabs {
 	}
 }
 
+type CloseGuardMembers = 'registerCloseGuard' | 'confirmClose';
+
 // Public structural view: consumers may resolve this portable module through
 // different workspace paths without inheriting the class's private identity.
-export type TabsState = Pick<Tabs, keyof Tabs>;
+// Close guards are optional so views written before them still conform.
+export type TabsState = Pick<Tabs, Exclude<keyof Tabs, CloseGuardMembers>> &
+	Partial<Pick<Tabs, CloseGuardMembers>>;
 
 /** Register a landed SvelteKit route and restore the previous URL when cancelled. */
 export async function openLandedRoute(

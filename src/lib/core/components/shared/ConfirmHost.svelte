@@ -3,7 +3,8 @@
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import { confirmer } from '../../confirm.svelte';
 
-	// When the dialog closes without confirming (cancel/Esc/outside click), settle as false.
+	// The answer settles once the dialog has closed, so a caller that asks again
+	// right after an answer opens a dialog the closing one cannot dismiss.
 	$effect(() => {
 		if (!confirmer.open) confirmer.dismissed();
 	});
@@ -18,5 +19,5 @@
 	confirmText={confirmer.opts.confirmText}
 	cancelText={confirmer.opts.cancelText}
 	variant={confirmer.opts.variant ?? 'default'}
-	onConfirm={() => confirmer.accept()}
+	onConfirm={() => confirmer.confirmed()}
 />

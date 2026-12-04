@@ -1,6 +1,7 @@
 import FileIcon from '@lucide/svelte/icons/file';
 import { confirm } from '#lib/confirm.svelte.ts';
-import { Tabs, TAB_SOFT_LIMIT } from '#lib/core/shell/tabs.svelte.ts';
+import { Tabs, TAB_SOFT_LIMIT, type TabCloseGuard } from '#lib/core/shell/tabs.svelte.ts';
+import { useTabCloseGuard as useCoreTabCloseGuard } from '#lib/core/shell/tab-close.svelte.ts';
 import { t } from '#lib/i18n/index.ts';
 import { findNavItem } from './nav';
 import { config } from '#lib/config/index.ts';
@@ -34,5 +35,11 @@ export const tabs = new Tabs({
 	}
 });
 
+/** Ask before the tab bar closes the tab that renders the calling component.
+ * Call during component initialisation; the guard is removed with the component. */
+export function useTabCloseGuard(guard: TabCloseGuard): void {
+	useCoreTabCloseGuard(tabs, guard);
+}
+
 export { TAB_SOFT_LIMIT };
-export type { Tab } from '#lib/core/shell/tabs.svelte.ts';
+export type { Tab, TabCloseGuard, TabGuardAction } from '#lib/core/shell/tabs.svelte.ts';
