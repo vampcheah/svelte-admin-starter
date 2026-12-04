@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TabRouteCache, type TabRoute } from './tab-route';
+import { syncItems, TabRouteCache, type TabRoute } from './tab-route';
 import { openLandedRoute, Tabs } from './tabs.svelte';
 
 const route = (id: string, data: unknown = { id }): TabRoute => ({
@@ -95,5 +95,102 @@ describe('keep-alive route snapshots', () => {
 		expect(tabs.activeTab?.data).toEqual({ name: 'Original user' });
 		expect(cache.get(tabs.active)).toBe(before);
 		expect(cache.get(tabs.active)?.form).toEqual({ id: '1' });
+	});
+
+	it('starts a duplicate from what its source shows now, not from its landed route', async () => {
+		const tabs = new Tabs({
+			homePathname: '/home',
+			confirmOverflow: async () => true,
+			describe: (pathname) => ({ title: pathname })
+		});
+		const cache = new TabRouteCache();
+		const landed = route('1', { version: 1 });
+		await tabs.open('/users/1', landed.data, '/users/1', landed);
+		cache.sync(tabs.items, tabs.active, '/users/1', landed);
+		// The source reloads in place (for example after invalidation) without a new landing.
+		const reloaded = { ...route('1', { version: 2 }), form: { saved: true } };
+		reloaded.url.searchParams.set('view', 'reloaded');
+		cache.sync(tabs.items, tabs.active, '/users/1', reloaded);
+		const source = tabs.active;
+		const copy = await tabs.clone(source);
+		if (!copy) throw new Error('clone was refused');
+		cache.sync(tabs.items, tabs.active, '/users/1', reloaded);
+		expect(cache.get(copy.id)?.data).toEqual({ version: 2 });
+		expect(cache.get(copy.id)?.form).toEqual({ saved: true });
+		expect(cache.get(copy.id)?.url.searchParams.get('view')).toBe('reloaded');
+		expect(cache.get(copy.id)?.params).not.toBe(cache.get(source)?.params);
+		expect(cache.get(copy.id)?.url).not.toBe(cache.get(source)?.url);
+
+		// Later reloads stay with the tab that is active when they land.
+		cache.sync(tabs.items, copy.id, '/users/1', route('1', { version: 3 }));
+		expect(cache.get(copy.id)?.data).toEqual({ version: 3 });
+		expect(cache.get(source)?.data).toEqual({ version: 2 });
+		tabs.active = source;
+		cache.sync(tabs.items, source, '/users/1', route('1', { version: 4 }));
+		expect(cache.get(source)?.data).toEqual({ version: 4 });
+		expect(cache.get(copy.id)?.data).toEqual({ version: 3 });
+	});
+
+	it('starts a duplicate of a duplicate from that duplicate, not from the original', async () => {
+		const tabs = new Tabs({
+			homePathname: '/home',
+			confirmOverflow: async () => true,
+			describe: (pathname) => ({ title: pathname })
+		});
+		const cache = new TabRouteCache();
+		const landed = route('1', { version: 1 });
+		await tabs.open('/users/1', landed.data, '/users/1', landed);
+		const original = tabs.active;
+		cache.sync(tabs.items, original, '/users/1', landed);
+		const first = await tabs.clone(original);
+		if (!first) throw new Error('clone was refused');
+		cache.sync(tabs.items, first.id, '/users/1', route('1', { version: 2 }));
+		tabs.active = original;
+		cache.sync(tabs.items, original, '/users/1', route('1', { version: 3 }));
+		const fromFirst = await tabs.clone(first.id);
+		const fromOriginal = await tabs.clone(original);
+		if (!fromFirst || !fromOriginal) throw new Error('clone was refused');
+		cache.sync(tabs.items, tabs.active, '/users/1');
+		expect(cache.get(fromFirst.id)?.data).toEqual({ version: 2 });
+		expect(cache.get(fromOriginal.id)?.data).toEqual({ version: 3 });
+	});
+
+	it('keeps the later landing of a duplicate when the outlet remounts', async () => {
+		const tabs = new Tabs({
+			homePathname: '/home',
+			confirmOverflow: async () => true,
+			describe: (pathname) => ({ title: pathname })
+		});
+		const cache = new TabRouteCache();
+		const landed = route('1', { version: 1 });
+		await tabs.open('/users/1', landed.data, '/users/1', landed);
+		cache.sync(tabs.items, tabs.active, '/users/1', landed);
+		const copy = await tabs.clone(tabs.active);
+		if (!copy) throw new Error('clone was refused');
+		cache.sync(tabs.items, tabs.active, '/users/1', landed);
+		const relanded = route('1', { version: 2 });
+		await tabs.open('/users/1', relanded.data, '/users/1', relanded);
+		expect(tabs.active).toBe(copy.id);
+		const remounted = new TabRouteCache();
+		remounted.sync(tabs.items, tabs.active, '/users/1');
+		expect(remounted.get(copy.id)?.data).toEqual({ version: 2 });
+		expect(remounted.get(tabs.items[0]!.id)?.data).toEqual({ version: 1 });
+	});
+	it('hands the outlet cache what a duplicate needs to find its source', async () => {
+		const tabs = new Tabs({
+			homePathname: '/home',
+			confirmOverflow: async () => true,
+			describe: (pathname) => ({ title: pathname })
+		});
+		const cache = new TabRouteCache();
+		const landed = route('1', { version: 1 });
+		await tabs.open('/users/1', landed.data, '/users/1', landed);
+		cache.sync(syncItems(tabs.items), tabs.active, '/users/1', landed);
+		const reloaded = route('1', { version: 2 });
+		cache.sync(syncItems(tabs.items), tabs.active, '/users/1', reloaded);
+		const copy = await tabs.clone(tabs.active);
+		if (!copy) throw new Error('clone was refused');
+		cache.sync(syncItems(tabs.items), tabs.active, '/users/1', reloaded);
+		expect(cache.get(copy.id)?.data).toEqual({ version: 2 });
 	});
 });

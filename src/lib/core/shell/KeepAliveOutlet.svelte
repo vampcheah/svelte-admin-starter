@@ -25,7 +25,7 @@
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import type { TabsState } from './tabs.svelte';
 	import LayoutChain from './LayoutChain.svelte';
-	import { TabRouteCache, type TabRoute } from './tab-route';
+	import { syncItems, TabRouteCache, type TabRoute } from './tab-route';
 
 	interface Props {
 		children: Snippet;
@@ -80,7 +80,7 @@
 	// Route data can land before afterNavigate selects its tab. Cache the landed
 	// snapshot first, then attach it only to the matching active tab.
 	$effect(() => {
-		const items = tabs.items.map(({ id, url, route }) => ({ id, url, route }));
+		const items = syncItems(tabs.items);
 		const active = tabs.active;
 		const url = currentUrl;
 		const route = currentRoute;

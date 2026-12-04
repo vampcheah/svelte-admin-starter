@@ -255,3 +255,110 @@ describe('tab route snapshots', () => {
 		expect(cache.get(tabs.active)?.data).toEqual({ wrapped: { version: 2 } });
 	});
 });
+
+describe('renamed tab titles', () => {
+	const url = '/users/1?view=detail';
+	const snapshot = (data: unknown): TabRoute => ({
+		pathname: '/users/1',
+		url: new URL(`https://example.com${url}`),
+		params: { id: '1' },
+		data,
+		form: null
+	});
+
+	// The application title is rebuilt in the current language around the label.
+	function localizedTabs() {
+		let locale = 'en';
+		const tabs = new Tabs({
+			homePathname: '/home',
+			confirmOverflow: async () => true,
+			describe(pathname, data, label) {
+				const base = label ?? (data as { name?: string } | undefined)?.name ?? pathname;
+				return { title: `${locale}:${base}`, baseTitle: base };
+			}
+		});
+		return { tabs, setLocale: (next: string) => (locale = next) };
+	}
+
+	async function renamed() {
+		const context = localizedTabs();
+		await context.tabs.open('/users/1', { name: 'Default' }, url, snapshot({ name: 'Default' }));
+		context.tabs.rename('/users/1', 'Renamed');
+		const tab = context.tabs.activeTab;
+		if (!tab) throw new Error('no active tab');
+		return { ...context, tab };
+	}
+
+	it('keeps a renamed title, in the current language, when titles refresh', async () => {
+		const { tabs, tab, setLocale } = await renamed();
+		expect(tab.title).toBe('en:Renamed');
+		setLocale('zh');
+		tabs.refreshTitles();
+		expect(tab.title).toBe('zh:Renamed');
+		expect(tab.baseTitle).toBe('Renamed');
+	});
+
+	it('keeps a renamed title when the same URL lands or is focused again', async () => {
+		const { tabs, tab } = await renamed();
+		await tabs.open('/users/1', { name: 'Reloaded' }, url, snapshot({ name: 'Reloaded' }));
+		expect(tab.title).toBe('en:Renamed');
+		await tabs.open('/users/1', { name: 'Focused' }, url);
+		expect(tab.title).toBe('en:Renamed');
+		await tabs.open('/users/1', { name: 'Failed' }, url, null);
+		expect(tab.title).toBe('en:Renamed');
+		expect(tabs.items).toHaveLength(1);
+	});
+
+	it('replaces a renamed title only with a later rename', async () => {
+		const { tabs, tab, setLocale } = await renamed();
+		tabs.rename('/users/1', 'Renamed again');
+		setLocale('zh');
+		tabs.refreshTitles();
+		expect(tab.title).toBe('zh:Renamed again');
+	});
+
+	it('uses the default title again once the renamed tab is closed and reopened', async () => {
+		const { tabs, tab } = await renamed();
+		await tabs.open('/home');
+		tabs.close(tab.id);
+		await tabs.open('/users/1', { name: 'Default' }, url, snapshot({ name: 'Default' }));
+		const reopened = tabs.active;
+		tabs.refreshTitles();
+		expect(tabs.activeTab?.title).toBe('en:Default');
+
+		// A rename covers the tabs open at that time, not tabs opened afterwards.
+		tabs.rename('/users/1', 'Renamed');
+		const later = await tabs.openNew('/users/1', { name: 'Default' }, url);
+		tabs.refreshTitles();
+		expect(tabs.items.find((item) => item.id === reopened)?.title).toBe('en:Renamed');
+		expect(tabs.items.find((item) => item.id === later)?.title).toBe('en:Default');
+	});
+
+	it('keeps a renamed title on a duplicate of the renamed tab', async () => {
+		const { tabs, tab, setLocale } = await renamed();
+		const copy = await tabs.clone(tab.id);
+		setLocale('zh');
+		tabs.refreshTitles();
+		expect(copy?.title).toBe('zh:Renamed');
+		expect(tabs.items.map((item) => item.title)).toEqual(['zh:Renamed', 'zh:Renamed']);
+	});
+
+	it('restores the default title when renamed without a title', async () => {
+		const { tabs, tab } = await renamed();
+		tabs.rename('/users/1', '');
+		expect(tab.renamedTitle).toBeUndefined();
+		tabs.refreshTitles();
+		expect(tab.title).toBe('en:Default');
+		tabs.rename('/users/1', 'Renamed');
+		tabs.rename('/users/1');
+		await tabs.open('/users/1', { name: 'Reloaded' }, url, snapshot({ name: 'Reloaded' }));
+		expect(tab.title).toBe('en:Reloaded');
+	});
+
+	it('does not rename tabs of other routes', async () => {
+		const { tabs } = await renamed();
+		await tabs.open('/users/2', { name: 'Second' });
+		tabs.refreshTitles();
+		expect(tabs.activeTab?.title).toBe('en:Second');
+	});
+});

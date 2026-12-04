@@ -15,6 +15,20 @@ function copyRoute(route: TabRoute): TabRoute {
 	return { ...route, url: new URL(route.url), params: { ...route.params } };
 }
 
+/** The tab fields the cache reads. */
+export interface TabRouteItem {
+	id: string;
+	url: string;
+	route?: TabRoute;
+	clonedFrom?: string;
+}
+
+/** Project tabs onto the fields `TabRouteCache.sync` reads. Called inside the
+ * outlet's effect, so every field read here is tracked. */
+export function syncItems(tabs: readonly TabRouteItem[]): TabRouteItem[] {
+	return tabs.map(({ id, url, route, clonedFrom }) => ({ id, url, route, clonedFrom }));
+}
+
 /** Internal cache shared by the outlet and its focused regression tests. */
 export class TabRouteCache {
 	#tabs = new SvelteMap<string, TabRoute>();
@@ -23,12 +37,7 @@ export class TabRouteCache {
 	#lastRoute?: TabRoute;
 	#pendingRoute?: TabRoute;
 
-	sync(
-		tabs: readonly { id: string; url: string; route?: TabRoute }[],
-		active: string,
-		currentUrl: string,
-		route?: TabRoute
-	): void {
+	sync(tabs: readonly TabRouteItem[], active: string, currentUrl: string, route?: TabRoute): void {
 		if (route && route !== this.#lastRoute) {
 			this.#lastRoute = route;
 			this.#pendingRoute = copyRoute(route);
@@ -37,7 +46,19 @@ export class TabRouteCache {
 		const ids = new Set(tabs.map((tab) => tab.id));
 		const urls = new Set(tabs.map((tab) => tab.url));
 		for (const tab of tabs) {
-			if (tab.route && tab.route !== this.#sources.get(tab.id)) {
+			// A duplicate starts from what its source shows now; the landed route it
+			// copied can be older than data the source reloaded in place. Once either
+			// tab lands again, the duplicate's own route applies (also after a remount).
+			const source =
+				tab.clonedFrom === undefined ||
+				this.#tabs.has(tab.id) ||
+				tab.route !== this.#sources.get(tab.clonedFrom)
+					? undefined
+					: this.#tabs.get(tab.clonedFrom);
+			if (source) {
+				this.#tabs.set(tab.id, copyRoute(source));
+				if (tab.route) this.#sources.set(tab.id, tab.route);
+			} else if (tab.route && tab.route !== this.#sources.get(tab.id)) {
 				this.#tabs.set(tab.id, copyRoute(tab.route));
 				this.#sources.set(tab.id, tab.route);
 			}

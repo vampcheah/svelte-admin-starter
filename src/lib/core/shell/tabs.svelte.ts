@@ -13,6 +13,12 @@ export interface Tab {
 	icon: Component;
 	data?: unknown;
 	route?: TabRoute;
+	/** Title given by `rename`, described again on every retitle until the tab
+	 * closes or is renamed again. Renaming without a title clears it. */
+	renamedTitle?: string;
+	/** Id of the tab this one duplicates. The outlet starts the duplicate from the
+	 * source's current route state, which can be newer than its landed route. */
+	clonedFrom?: string;
 	revision: number;
 }
 
@@ -105,8 +111,8 @@ export class Tabs {
 		if (route) tab.route = route;
 	}
 
-	#retitle(tab: Tab, data: unknown, baseTitle?: string): void {
-		const descriptor = this.#describe(tab.href, data, baseTitle);
+	#retitle(tab: Tab, data: unknown): void {
+		const descriptor = this.#describe(tab.href, data, tab.renamedTitle);
 		tab.baseTitle = descriptor.baseTitle ?? descriptor.title;
 		tab.title = descriptor.title;
 		tab.icon = descriptor.icon ?? FileIcon;
@@ -167,16 +173,21 @@ export class Tabs {
 			const index = this.items.findIndex((tab) => tab.id === id);
 			const source = this.items[index];
 			if (!source) return null;
-			const cloned = { ...source, id: `${source.url}#${this.#seq++}` };
+			// The duplicate keeps the source's rename, as it keeps the source's title.
+			const cloned = { ...source, id: `${source.url}#${this.#seq++}`, clonedFrom: source.id };
 			this.items.splice(index + 1, 0, cloned);
 			this.active = cloned.id;
 			return cloned;
 		});
 	}
 
-	rename(pathname: string, title: string): void {
+	/** Rename every open tab of a pathname; an omitted or empty title restores
+	 * the described default. */
+	rename(pathname: string, title?: string): void {
 		for (const tab of this.items) {
-			if (tab.href === pathname) this.#retitle(tab, tab.data, title);
+			if (tab.href !== pathname) continue;
+			tab.renamedTitle = title || undefined;
+			this.#retitle(tab, tab.data);
 		}
 	}
 
