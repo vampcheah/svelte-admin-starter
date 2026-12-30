@@ -1,7 +1,7 @@
 {
 	"name": "svelte-admin-starter",
 	"description": "Production-grade SvelteKit + Svelte 5 + Tailwind v4 + shadcn-svelte admin dashboard starter — frontend-only, mock data, clone-and-go.",
-	"version": "3.2.1",
+	"version": "3.3.0",
 	"private": true,
 	"license": "MIT",
 	"type": "module",
@@ -32,7 +32,7 @@
 		"@lucide/svelte": "^1.28.0",
 		"@playwright/test": "^1.64.1",
 		"@sveltejs/adapter-auto": "^9.0.0",
-		"@sveltejs/kit": "^3.4.0",
+		"@sveltejs/kit": "^3.7.0",
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",
 		"@tailwindcss/vite": "^4.3.3",
 		"@types/d3-scale": "^4.0.9",
